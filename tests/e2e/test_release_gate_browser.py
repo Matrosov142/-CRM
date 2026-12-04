@@ -49,6 +49,29 @@ def owner_cookies(page):
             for c in page.context.cookies()]
 
 
+def test_operational_navigation_opens_implemented_sections():
+    suffix = uuid.uuid4().hex[:10]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        register(page, f"Navigation Company {suffix}", f"nav-{suffix}@example.com")
+        sections = [
+            ("Заказы", "Заказы и закупки"),
+            ("Закупки", "Заказы и закупки"),
+            ("Склад", "Склад"),
+            ("Финансы", "Финансы"),
+            ("Контрагенты", "Контрагенты"),
+            ("Документы", "Документы"),
+        ]
+        for label, heading in sections:
+            page.get_by_role("link", name=label).click()
+            page.locator(".dash-top h1").get_by_text(heading, exact=True).wait_for(timeout=10000)
+        page.get_by_role("link", name="Задачи").click()
+        page.locator(".dash-top h1").get_by_text("Задачи", exact=True).wait_for(timeout=10000)
+        assert "Раздел задач пока не подключён" in page.locator("main").inner_text()
+        browser.close()
+
+
 def test_browser_release_gate_business_and_security():
     suffix = uuid.uuid4().hex[:10]
     email, company_name = f"owner-{suffix}@example.com", f"E2E Company {suffix}"
@@ -181,6 +204,23 @@ def test_browser_release_gate_business_and_security():
         }), 201)
         expect(api(page, f"/api/v1/finance/movements/{movement['id']}/confirm", "POST", {}))
         assert Decimal(expect(api(page, "/api/v1/finance/summary"))["confirmed_payments"]) == 1000
+        workflow = expect(api(page, f"/api/v1/workflow/tenders/{tender['id']}"))
+        assert workflow["read_only"] is True
+        assert workflow["document_linking_supported"] is False
+        assert len(workflow["sourcing"]) == 1
+        assert workflow["sourcing"][0]["lines"][0]["selected_offer_id"] == offer["id"]
+        linked_order = next(order for order in workflow["procurement_orders"] if order["id"] == draft["id"])
+        assert linked_order["status"] == "authorized"
+        assert Decimal(linked_order["lines"][0]["received_quantity"]) == 10
+        assert Decimal(linked_order["lines"][0]["accepted_quantity"]) == 9
+        assert Decimal(linked_order["lines"][0]["defective_quantity"]) == 1
+        assert len(workflow["receipts"]) == 2
+        assert sum(Decimal(row["quantity_balance"]) for row in workflow["warehouse"]["batches"]) == 9
+        assert sum(Decimal(line["quantity_shipped"]) for reservation_row in workflow["warehouse"]["reservations"] for line in reservation_row["lines"]) == 3
+        linked_shipment = next(row for row in workflow["warehouse"]["shipments"] if row["id"] == shipment["id"])
+        assert Decimal(linked_shipment["delivery"]["planned_cost"]) == 250
+        assert Decimal(linked_shipment["delivery"]["actual_cost"]) == 275
+        assert Decimal(workflow["finance"]["confirmed_payments"]) == 1000
         upload = expect(api(page, "/api/v1/documents?title=E2E%20invoice&document_kind=invoice", "POST", None,
             content_type="application/pdf", headers={"X-File-Name":"e2e-invoice.pdf"}, raw="%PDF-1.4\\nE2E fake document\\n%%EOF"), 201)
         downloaded = page.evaluate("""async ({d,v}) => { const r=await fetch(`/api/v1/documents/${d}/versions/${v}/download`,{credentials:'include'}); return {status:r.status,type:r.headers.get('content-type'),bytes:Array.from(new Uint8Array(await r.arrayBuffer()))}; }""", {"d":upload["id"],"v":upload["versions"][0]["id"]})
@@ -188,6 +228,11 @@ def test_browser_release_gate_business_and_security():
         assert bytes(downloaded["bytes"]).startswith(b"%PDF-1.4")
 
         # The dashboard displays the live company-scoped counts from this flow.
+        page.get_by_role("link", name="Тендеры").click()
+        page.get_by_role("button", name="Открыть карточку сделки").click()
+        page.get_by_text("Сквозная карточка сделки", exact=True).wait_for(timeout=10000)
+        page.get_by_text(f"PAY-{suffix}", exact=False).wait_for(timeout=10000)
+        assert "Документы пока не связаны с карточкой сделки" in page.locator(".tender-workflow").inner_text()
         page.get_by_role("link", name="Главная").click()
         page.get_by_role("button", name="Обновить показатели").click()
         page.wait_for_function("""() => {
@@ -206,6 +251,7 @@ def test_browser_release_gate_business_and_security():
         assert expect(api(other_page, "/api/v1/tenders")) == []
         assert expect(api(other_page, "/api/v1/dashboard/summary")) == {"open_tenders":0,"authorized_procurement_orders":0,"pending_approvals":0,"active_reservations":0}
         expect(api(other_page, f"/api/v1/tenders/{tender['id']}"), 404)
+        expect(api(other_page, f"/api/v1/workflow/tenders/{tender['id']}"), 404)
 
         # An untrusted browser Origin with a valid CSRF token is rejected.
         untrusted = owner_context.new_page()
@@ -230,6 +276,9 @@ def test_browser_release_gate_business_and_security():
         manager_page.locator("form button.primary").click()
         manager_page.get_by_role("heading", name="Панель компании").wait_for(timeout=15000)
         manager_page.get_by_text("Менеджер закупок", exact=True).wait_for(timeout=10000)
+        manager_workflow = expect(api(manager_page, f"/api/v1/workflow/tenders/{tender['id']}"))
+        assert manager_workflow["finance"]["available"] is False
+        assert manager_workflow["finance"]["movements"] == []
         expect(api(manager_page, "/api/v1/finance/movements", "POST", {
             "movement_number":f"DENY-{suffix}","kind":"payment","amount":"1",
             "movement_date":"2030-01-02T00:00:00Z","counterparty_name":"Denied test"

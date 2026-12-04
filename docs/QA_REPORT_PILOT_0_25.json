@@ -1,6 +1,6 @@
 {
   "release": "0.25.0-pilot",
-  "generated_at_utc": "2026-11-10T07:27:31+00:00",
+  "generated_at_utc": "2026-11-10T09:42:42+00:00",
   "python_files": 148,
   "compileall": {
     "passed": true,
@@ -49,19 +49,19 @@
     "production_ready": false
   },
   "last_completed_github_run": {
-    "commit": "60d136c85babec1382955392954f41e050115216",
-    "run_id": 42775061333,
-    "run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42775061333",
+    "commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
+    "run_id": 42792632077,
+    "run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42792632077",
     "release_workflow": "success: all five jobs passed; PostgreSQL 16/backend/RLS, frontend production build, Chromium E2E, lockfile assertion and Docker Compose smoke",
-    "ci_run_id": 42775061283,
-    "ci_run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42775061283",
+    "ci_run_id": 42792631983,
+    "ci_run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42792631983",
     "ci": "success",
     "production_ready": false
   },
-  "last_verified_source_commit": "60d136c85babec1382955392954f41e050115216",
-  "last_verified_release_gate": "PASS: all five jobs; Release Gate 42775061333, CI 42775061283; tested commit 60d136c85babec1382955392954f41e050115216.",
+  "last_verified_source_commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
+  "last_verified_release_gate": "PASS: all five jobs; Release Gate 42792632077, CI 42792631983; tested commit 6cf0a732e9b047332995c5b4a22d1d0ff3338720.",
   "last_verified_source_state": {
-    "commit": "60d136c85babec1382955392954f41e050115216",
+    "commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
     "remaining_release_acceptance": "independent security assessment; target staging TLS/reverse proxy, secrets/rotation, network, monitoring and rollback validation; encrypted target backup/restore with separate storage, retention and measured RPO/RTO; formal synthetic business acceptance; legal and hosting review",
     "production_ready": false,
     "status": "automated technical Release Gate and CI passed; external and target-infrastructure acceptance remains open"
@@ -76,5 +76,20 @@
     "business_acceptance": "OPEN: synthetic E2E passed; business rules/metrics and formal owner signoff are pending",
     "security_review": "OPEN: independent assessment not performed",
     "legal_hosting_review": "OPEN: applicability and hosting/localization review not performed"
+  },
+  "local_pilot_smoke": {
+    "status": "PASS for local Compose startup, API/web readiness and bootstrap/auth API; GUI browser session was not locally verified",
+    "host": "Windows 11 with Docker Desktop Linux Engine through Ubuntu WSL2",
+    "project": "potok-local-accept; separate fresh PostgreSQL/document volumes; synthetic data only",
+    "compose": "Docker Engine 29.9.3; Compose 5.7.0; local web bound to 127.0.0.1:18080",
+    "database": "PostgreSQL 16; Alembic head 0033_company_registration_rls",
+    "readiness": "GET /api/v1/health/ready returned ready/database ok; /healthz returned ok",
+    "bootstrap": "Synthetic Local Test Company; director local-pilot@example.com created by one-shot bootstrap",
+    "login": "POST /api/v1/auth/session/login with allowed local Origin returned HTTP 200, authenticated=true, role=director; API emitted Secure session cookies",
+    "browser": "GUI browser login not completed locally; PowerShell WebSession does not replay Secure cookies over HTTP and isolated in-app tab failed to attach. CI Chromium Browser E2E passed in Release Gate 42792632077.",
+    "targeted_tests": "15 tests passed in test_pilot_bootstrap_contract.py and test_release_hardening_v0_27.py",
+    "compileall": "PASS: 148 Python files",
+    "static_audit": "PASS: tools/release_audit.py; static only, no penetration-test claim",
+    "synthetic_only": true
   }
 }

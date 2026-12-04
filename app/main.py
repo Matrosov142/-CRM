@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import auth, companies, health, users, admin, employees, access, procurement, suppliers, warehouse, finance, finance_obligations, counterparties, documents, etp, transport, tenders, dashboard
+from app.routers import auth, companies, health, users, admin, employees, access, procurement, suppliers, warehouse, finance, finance_obligations, counterparties, documents, etp, transport, tenders, dashboard, workflow
 
 app = FastAPI(
     title=settings.app_name,
@@ -39,6 +39,7 @@ app.include_router(etp.router)
 app.include_router(transport.router)
 app.include_router(tenders.router)
 app.include_router(dashboard.router)
+app.include_router(workflow.router)
 
 @app.get("/")
 def root():

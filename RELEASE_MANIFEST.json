@@ -76,7 +76,8 @@
     "Privileged database tasks moved into separate short-lived db-bootstrap and db-migrate Compose jobs. API container now receives only runtime DATABASE_URL and JWT secret; first-director bootstrap is run in a one-off container with temporary admin credential injection. Startup waits for and removes completed privileged job containers.",
     "Separated PostgreSQL startup into db-bootstrap (admin), db-migrate (non-superuser schema owner) and API (runtime-only credentials); removed completed secret-bearing job containers after startup; moved first-director bootstrap to a one-shot db-bootstrap command.",
     "Raised pinned frontend Vite from 6.0.5 to 6.4.5 after npm audit identified the vulnerable Vite/esbuild dependency chain; CI npm audit and production build passed using a temporary lockfile candidate.",
-    "Prepared synthetic-staging checklist, backup/restore runbook and business-acceptance template; documented target/external gates as OPEN. Latest CI evidence on PR head 7d8cd2ebbbad63e41d7261af52839c0693c611eb: Release Gate 42771942245 and CI 42771942185 passed."
+    "Prepared synthetic-staging checklist, backup/restore runbook and business-acceptance template; documented target/external gates as OPEN. Latest CI evidence on PR head 7d8cd2ebbbad63e41d7261af52839c0693c611eb: Release Gate 42771942245 and CI 42771942185 passed.",
+    "Fixed local pilot bootstrap runtime configuration, same-origin loopback CORS default, and EmailStr validation; added contract regressions. Local Windows/WSL fresh-volume Compose health, migration head and synthetic director login API passed; GUI browser login not claimed. Release Gate 42792632077 and CI 42792631983 passed on 6cf0a732e9b047332995c5b4a22d1d0ff3338720."
   ],
   "added_modules": [
     "delivery cost estimation: carrier vs own fleet",
@@ -95,7 +96,7 @@
     "authenticated user's role is displayed in dashboard header"
   ],
   "migration_head": "0033_company_registration_rls",
-  "release_notes": "RC1 technical candidate. Latest verified commit 60d136c85babec1382955392954f41e050115216: Release Gate 42775061333 (all five jobs) and CI 42775061283 passed. CI evidence covers PostgreSQL 16 migrations/RLS, backend QA, committed npm lockfile/npm ci/audit/build, synthetic Chromium E2E, Compose health/role separation and disposable DB/document restore. Staging, independent security, target backup encryption/retention/RPO/RTO, formal business acceptance, and legal/hosting review remain open; production_ready=false.",
+  "release_notes": "RC1 technical candidate. Latest verified commit 6cf0a732e9b047332995c5b4a22d1d0ff3338720: Release Gate 42792632077 (all five jobs) and CI 42792631983 passed. PostgreSQL/RLS, backend QA, npm ci/audit/build, synthetic Chromium E2E, Compose smoke and disposable restore passed. A separate fresh local Compose stack on Windows/WSL also reached healthy API/web and accepted a synthetic director login. Target staging, independent security, encrypted target backups/retention/RPO/RTO, formal business acceptance, and legal/hosting review remain open; production_ready=false.",
   "release_blockers": "docs/RELEASE_BLOCKERS_RU.md",
   "docker_runtime": "PASS in Release Gate run 42770185517: Compose build/start, API/web readiness, DB role separation, backup SHA-256 and restore (0033_company_registration_rls, 44 tables), document sentinel.",
   "qa": "docs/QA_REPORT_PILOT_0_25.json",
@@ -137,21 +138,21 @@
     "production_ready": false
   },
   "last_completed_github_actions": {
-    "commit": "60d136c85babec1382955392954f41e050115216",
+    "commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
     "release_workflow": "success: all five jobs passed",
-    "run_id": 42775061333,
-    "run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42775061333",
-    "ci_run_id": 42775061283,
-    "ci_run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42775061283",
+    "run_id": 42792632077,
+    "run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42792632077",
+    "ci_run_id": 42792631983,
+    "ci_run_url": "https://github.com/Matrosov142/-CRM/actions/runs/42792631983",
     "ci": "success",
     "production_ready": false,
     "evidence_scope": "PostgreSQL/RLS, backend QA, frontend npm ci/audit/build, synthetic Chromium E2E, Docker Compose smoke and disposable backup/restore."
   },
   "remaining_release_acceptance": "OPEN: independent security assessment; production-like synthetic staging validation (TLS/reverse proxy, network, secrets/rotation, monitoring/alerts, update/rollback); encrypted target backup/restore with separate storage, retention and measured RPO/RTO; formal business acceptance; legal/hosting review.",
-  "last_verified_source_commit": "60d136c85babec1382955392954f41e050115216",
-  "last_verified_release_gate": "PASS: all five jobs and CI passed on 60d136c85babec1382955392954f41e050115216; Release Gate 42775061333, CI 42775061283.",
+  "last_verified_source_commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
+  "last_verified_release_gate": "PASS: all five jobs and CI passed on 6cf0a732e9b047332995c5b4a22d1d0ff3338720; Release Gate 42792632077, CI 42792631983.",
   "last_verified_source_state": {
-    "commit": "60d136c85babec1382955392954f41e050115216",
+    "commit": "6cf0a732e9b047332995c5b4a22d1d0ff3338720",
     "remaining_release_acceptance": "OPEN: independent security assessment; production-like synthetic staging validation (TLS/reverse proxy, network, secrets/rotation, monitoring/alerts, update/rollback); encrypted target backup/restore with separate storage, retention and measured RPO/RTO; formal business acceptance; legal/hosting review.",
     "production_ready": false,
     "status": "automated CI passed; external and target-infrastructure release gates remain open"
@@ -166,5 +167,20 @@
     "business_acceptance": "OPEN: synthetic E2E passed; business rules/metrics and formal owner signoff are pending",
     "security_review": "OPEN: independent assessment not performed",
     "legal_hosting_review": "OPEN: applicability and hosting/localization review not performed"
+  },
+  "local_pilot_smoke": {
+    "status": "PASS for local Compose startup, API/web readiness and bootstrap/auth API; GUI browser session was not locally verified",
+    "host": "Windows 11 with Docker Desktop Linux Engine through Ubuntu WSL2",
+    "project": "potok-local-accept; separate fresh PostgreSQL/document volumes; synthetic data only",
+    "compose": "Docker Engine 29.9.3; Compose 5.7.0; local web bound to 127.0.0.1:18080",
+    "database": "PostgreSQL 16; Alembic head 0033_company_registration_rls",
+    "readiness": "GET /api/v1/health/ready returned ready/database ok; /healthz returned ok",
+    "bootstrap": "Synthetic Local Test Company; director local-pilot@example.com created by one-shot bootstrap",
+    "login": "POST /api/v1/auth/session/login with allowed local Origin returned HTTP 200, authenticated=true, role=director; API emitted Secure session cookies",
+    "browser": "GUI browser login not completed locally; PowerShell WebSession does not replay Secure cookies over HTTP and isolated in-app tab failed to attach. CI Chromium Browser E2E passed in Release Gate 42792632077.",
+    "targeted_tests": "15 tests passed in test_pilot_bootstrap_contract.py and test_release_hardening_v0_27.py",
+    "compileall": "PASS: 148 Python files",
+    "static_audit": "PASS: tools/release_audit.py; static only, no penetration-test claim",
+    "synthetic_only": true
   }
 }

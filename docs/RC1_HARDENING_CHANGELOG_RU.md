@@ -206,3 +206,11 @@ GitHub Actions Release Gate run [42593724186](https://github.com/Matrosov142/-CR
 - Добавлены staging checklist, backup/restore runbook и шаблон бизнес-приёмки с ответственными, критериями PASS и требуемыми доказательствами.
 - Синхронизированы ссылки и статус в QA/release документации; проверка на подготовительном head `60d136c85babec1382955392954f41e050115216` завершилась успешно: Release Gate run 42775061333 (5/5) и CI run 42775061283.
 - Документы фиксируют незакрытые внешние/целевые ворота; шифрование backups текущим скриптом не заявляется, RPO/RTO staging не измерялись, бизнес/юридическая подписи не получены.
+
+## 2026-11-10 — локальный Compose запуск на Windows/WSL
+
+- Исправлены отсутствующие `DATABASE_URL` и `JWT_SECRET` в одноразовом `db-bootstrap`, необходимые импорту настроек для первой учётной записи; добавлены контрактные проверки.
+- Локальная конфигурация разрешает только loopback origin `http://127.0.0.1:18080` по умолчанию; для staging точный HTTPS origin задаётся `CORS_ORIGINS`.
+- Bootstrap теперь использует тот же `EmailStr` валидатор, что и API; отклоняет зарезервированный TLD `.test`, который API не принимает.
+- Локально на новом отдельном Compose volume: PostgreSQL 16, API/web health, Alembic `0033_company_registration_rls`, создание синтетического директора и login API `200/authenticated=true` проверены. GUI browser login локально не подтверждён; Chromium E2E в Release Gate остаётся отдельным CI доказательством.
+- 15 целевых unit/contract тестов, compileall и static release audit прошли. Release Gate run 44 (5/5) и CI run 91 прошли на commit `6cf0a732e9b047332995c5b4a22d1d0ff3338720`.
